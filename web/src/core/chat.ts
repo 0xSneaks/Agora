@@ -9,6 +9,7 @@ import { baseUrlFor, providerById, settingsStore } from './settings';
 import { createStore } from './store';
 import { activePath, keyOf, selectSibling } from './tree';
 import { renderPrompt, resolveSystemPrompt } from './library';
+import { autoBackupOnMessage } from './backup';
 import type { Attachment, ChatRequest, Conversation, ConversationSettings, Message, TokenUsage, ToolCall, ToolDef } from './types';
 import { readsPdf } from './attachments';
 import {
@@ -218,6 +219,7 @@ function titleFrom(text: string): string {
 }
 
 export async function send(text: string, attachments: Attachment[] = []): Promise<void> {
+  autoBackupOnMessage();
   const body = text.trim();
   if (!body && !attachments.length) return;
   let conv = current();

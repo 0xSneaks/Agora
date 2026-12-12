@@ -291,6 +291,7 @@ export function sanitizeSettings(raw: unknown): Partial<Settings> {
     out.mcpServers = raw.mcpServers.filter((s: any) => isObj(s) && isStr(s.id) && isStr(s.name) && isStr(s.url))
       .map((s: any) => ({ id: s.id, name: s.name, url: s.url, transport: s.transport === 'sse' ? 'sse' as const : 'http' as const, enabled: s.enabled !== false }));
   }
+  pick('corsProxyEnabled', ['cors_proxy_enabled'], (v): v is boolean => typeof v === 'boolean');
   pick('ragEnabled', ['rag_enabled'], (v): v is boolean => typeof v === 'boolean');
   pick('imageGenEnabled', ['image_gen_enabled'], (v): v is boolean => typeof v === 'boolean');
   pick('imageGenProviderId', [], isStr);

@@ -7,6 +7,7 @@ import { LockScreen } from './ui/LockScreen';
 import { kv } from './core/db';
 import { initChat } from './core/chat';
 import { loadSettings, settingsStore } from './core/settings';
+import { autoBackupOnAppLoad } from './core/backup';
 import { applyTheme } from './core/theme';
 import { isUnlocked, onLockChange } from './core/secrets';
 import { isIos, isStandalone, requestPersistentStorage } from './core/platform';
@@ -36,6 +37,7 @@ export function App() {
   useEffect(() => {
     (async () => {
       await loadSettings();
+      autoBackupOnAppLoad();
       installFeatures();
       await initChat();
       setName((await kv.get<string>('profile.name')) ?? '');

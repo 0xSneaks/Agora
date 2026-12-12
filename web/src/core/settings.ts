@@ -2,7 +2,7 @@
 import { kv } from './db';
 import { DEFAULT_THEME, type ThemeMode } from './theme';
 import { createStore } from './store';
-import type { PromptTemplate, Skill } from './library';
+import { corsProxyBase, type PromptTemplate, type Skill } from './library';
 import { BUILT_IN_PROVIDERS, OPENCODE_PROXY_BASE, customToInfo, type CustomProvider, type ProviderInfo } from './providers/catalog';
 
 export interface Settings {
@@ -46,6 +46,8 @@ export interface Settings {
   autoBackupIntervalHours: number;
   /** Minutes of secret inactivity before keys re-lock; 0 = never. Only with a passphrase. */
   autoLockTimeoutMinutes: number;
+  /** Route allowlisted provider calls through same-origin CORS proxy. Default off. */
+  corsProxyEnabled?: boolean;
 }
 
 export type { ThemeMode };
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoBackupEnabled: false,
   autoBackupIntervalHours: 24,
   autoLockTimeoutMinutes: 0,
+  corsProxyEnabled: false,
 };
 
 export const settingsStore = createStore<Settings>(DEFAULT_SETTINGS);
@@ -121,6 +124,10 @@ export function baseUrlFor(p: ProviderInfo, s: Settings = settingsStore.get()): 
   // provider is respected as-is and called directly.
   if (p.id === 'opencode-go' && resolved.replace(/\/+$/, '') === p.defaultBaseUrl.replace(/\/+$/, '')) {
     return OPENCODE_PROXY_BASE;
+  }
+  const PROXYABLE = ['openai','anthropic','google','deepseek','qwen','groq','openrouter','mistral','xai','together','fireworks','perplexity'];
+  if (s.corsProxyEnabled && PROXYABLE.includes(p.id) && resolved.replace(/\/+$/, '') === p.defaultBaseUrl.replace(/\/+$/, '')) {
+    return corsProxyBase(p.id);
   }
   return resolved;
 }
