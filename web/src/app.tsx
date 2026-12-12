@@ -6,7 +6,8 @@ import { Onboarding } from './ui/Onboarding';
 import { LockScreen } from './ui/LockScreen';
 import { kv } from './core/db';
 import { initChat } from './core/chat';
-import { loadSettings } from './core/settings';
+import { loadSettings, settingsStore } from './core/settings';
+import { applyTheme } from './core/theme';
 import { isUnlocked, onLockChange } from './core/secrets';
 import { isIos, isStandalone, requestPersistentStorage } from './core/platform';
 import { useStore } from './core/store';
@@ -25,6 +26,11 @@ export function App() {
   const route = useCallback(async () => {
     if (!(await isUnlocked())) return setPhase('locked');
     setPhase((await kv.get<boolean>('onboarded')) ? 'ready' : 'onboarding');
+  }, []);
+
+  useEffect(() => {
+    applyTheme(settingsStore.get().theme);
+    return settingsStore.subscribe((s) => applyTheme(s.theme));
   }, []);
 
   useEffect(() => {

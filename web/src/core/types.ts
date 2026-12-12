@@ -40,6 +40,25 @@ export interface Attachment {
 
 export type MessageStatus = 'streaming' | 'done' | 'stopped' | 'error';
 
+/** Provider-reported token usage for one assistant turn (summed across tool rounds). */
+export interface TokenUsage {
+  /** Prompt tokens of the last provider round, when the provider reports them. */
+  input?: number;
+  /** Generated tokens across all rounds of the turn, when reported. */
+  output?: number;
+}
+
+/** Metadata on a compaction summary node (see core/compaction.ts). */
+export interface CompactMeta {
+  /** Id of the newest message folded into the summary. Messages after it (up to the
+   *  compact node) stay in the prompt verbatim; messages at or before it are replaced
+   *  by the summary on the wire. Originals are never deleted or rewritten. */
+  coversThroughId: string;
+  /** How many path messages the summary stands in for. */
+  coversCount: number;
+  createdBy: 'auto' | 'manual';
+}
+
 export interface Message {
   id: string;
   convId: string;
@@ -54,6 +73,23 @@ export interface Message {
   error?: string;
   providerId?: string;
   model?: string;
+  /** Absent for ordinary messages. 'compact' = summary node appended at the path tail. */
+  kind?: 'compact';
+  compact?: CompactMeta;
+  usage?: TokenUsage;
+}
+
+/**
+ * Per-conversation generation overrides. A missing field inherits the app-wide
+ * setting; a present field wins even when it is `false` or `''` (an explicitly
+ * empty system prompt means "no system prompt for this chat").
+ */
+export interface ConversationSettings {
+  temperature?: number;
+  maxTokens?: number;
+  systemPrompt?: string;
+  thinking?: boolean;
+  nativeSearch?: boolean;
 }
 
 export interface Conversation {
@@ -65,6 +101,24 @@ export interface Conversation {
   selected: Record<string, string>;
   providerId?: string;
   model?: string;
+  promptId?: string;
+  /** Generation overrides for this chat only; absent fields inherit global settings. */
+  settings?: ConversationSettings;
+}
+
+/** One selectable answer in an ask_user prompt. */
+export interface AskUserOption {
+  label: string;
+  description?: string;
+}
+
+/** A pending ask_user question waiting for the user (see core/tools/host.ts). */
+export interface AskUserRequest {
+  id: string;
+  convId?: string;
+  question: string;
+  options: AskUserOption[];
+  allowFreeText: boolean;
 }
 
 /** Provider-neutral transcript passed to adapters. */
@@ -86,6 +140,8 @@ export interface ChatRequest {
   maxTokens?: number;
   /** Provider-hosted web search (Gemini grounding, Anthropic web_search, OpenRouter web plugin). */
   nativeSearch?: boolean;
+  /** Reasoning/thinking toggle; adapters map it only where the provider supports it. */
+  thinking?: boolean;
   extraHeaders?: Record<string, string>;
   /** Custom endpoints: retry with /v1 appended when the bare URL 404s (Android retryMissingV1BaseUrl). */
   retryMissingV1?: boolean;

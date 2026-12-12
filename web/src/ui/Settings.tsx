@@ -6,7 +6,8 @@ import { cleanName, MAX_NAME_LENGTH } from '../core/greeting';
 import { CORS_LABEL, PROTOCOL_LABEL, type CustomProvider, type ProviderInfo } from '../core/providers/catalog';
 import { newId } from '../core/providers/http';
 import { disableLock, enableLock, hasSecret, lockEnabled, lockNow, secretName, setSecret } from '../core/secrets';
-import { allProviders, settingsStore, updateSettings } from '../core/settings';
+import { allProviders, settingsStore, updateSettings, type ThemeMode } from '../core/settings';
+import { ChevronLeftIcon } from './icons';
 import { useStore } from '../core/store';
 import { ProviderEditor, corsClass } from './ProviderEditor';
 import { toast } from './toast';
@@ -31,11 +32,23 @@ export function Settings({ onClose, name, onName }: { onClose: () => void; name:
   return (
     <div class="page" data-testid="settings">
       <header class="topbar">
-        <button class="icon-btn" aria-label="Back" data-testid="settings-back" onClick={onClose}>‹</button>
+        <button class="icon-btn" aria-label="Back" data-testid="settings-back" onClick={onClose}><ChevronLeftIcon /></button>
         <div class="title">Settings</div>
         <span style={{ width: 44 }} />
       </header>
       <main class="main">
+        <div class="section">
+          <h3>Appearance</h3>
+          <label class="field">
+            <span>Theme</span>
+            <select class="select" data-testid="theme-select" value={settings.theme}
+              onChange={(e) => updateSettings({ theme: (e.target as HTMLSelectElement).value as ThemeMode })}>
+              <option value="system">Follow system</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+        </div>
         <div class="section">
           <h3>Providers</h3>
           {allProviders(settings).map((p) => (

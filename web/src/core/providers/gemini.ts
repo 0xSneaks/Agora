@@ -46,6 +46,10 @@ export const geminiAdapter: ProviderAdapter = {
     const gen: Record<string, unknown> = {};
     if (req.temperature !== undefined) gen.temperature = req.temperature;
     if (req.maxTokens !== undefined) gen.maxOutputTokens = req.maxTokens;
+    // includeThoughts is only accepted by Gemini 2.5+; older models keep their default.
+    if (req.thinking !== undefined && /gemini-(2\.5|3)/.test(req.model)) {
+      gen.thinkingConfig = { includeThoughts: req.thinking };
+    }
     if (Object.keys(gen).length) body.generationConfig = gen;
     const url = `${trimBase(req.baseUrl)}/models/${encodeURIComponent(geminiModelPath(req.model))}:streamGenerateContent?alt=sse`;
     const retries: StreamEvent[] = [];

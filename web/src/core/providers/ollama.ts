@@ -25,6 +25,7 @@ export function toOllamaMessages(system: string | undefined, messages: WireMessa
 export const ollamaAdapter: ProviderAdapter = {
   async *stream(req: ChatRequest, signal: AbortSignal): AsyncGenerator<StreamEvent> {
     const body: Record<string, unknown> = { model: req.model, messages: toOllamaMessages(req.system, req.messages), stream: true };
+    if (req.thinking !== undefined) body.think = req.thinking;
     if (req.tools?.length) body.tools = req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.parameters } }));
     const options: Record<string, unknown> = {};
     if (req.temperature !== undefined) options.temperature = req.temperature;

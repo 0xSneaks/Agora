@@ -57,6 +57,11 @@ export const openAiAdapter: ProviderAdapter = {
     if (req.temperature !== undefined) body.temperature = req.temperature;
     if (req.maxTokens !== undefined) body[req.providerId === 'openai' ? 'max_completion_tokens' : 'max_tokens'] = req.maxTokens;
     if (req.nativeSearch && req.providerId === 'openrouter') body.plugins = [{ id: 'web' }];
+    // Thinking toggle: OpenRouter takes an explicit on/off; OpenAI reasoning models
+    // take reasoning_effort (other OpenAI-compatible providers would reject either
+    // field, so they keep their model default).
+    if (req.providerId === 'openrouter' && req.thinking !== undefined) body.reasoning = { enabled: req.thinking };
+    else if (req.providerId === 'openai' && req.thinking && /^(o[134]|gpt-5)/.test(req.model)) body.reasoning_effort = 'medium';
     const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(req.extraHeaders ?? {}) };
     if (req.apiKey) headers.Authorization = `Bearer ${req.apiKey}`;
     const retries: StreamEvent[] = [];

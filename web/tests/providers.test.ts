@@ -117,6 +117,38 @@ describe('Anthropic adapter', () => {
   });
 });
 
+describe('thinking toggle mapping', () => {
+  it('maps thinking per provider and omits it where unsupported', async () => {
+    let calls = mockFetch(() => new Response(streamOf(sse([]))));
+    await collect(anthropicAdapter.stream({ ...base, providerId: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', thinking: true, temperature: 0.5 }, sig()));
+    let body = JSON.parse(String(calls[0].init.body));
+    expect(body.thinking).toEqual({ type: 'enabled', budget_tokens: 4096 });
+    expect(body.temperature).toBeUndefined();
+
+    calls = mockFetch(() => new Response(streamOf(sse([]))));
+    await collect(openAiAdapter.stream({ ...base, providerId: 'openrouter', thinking: false }, sig()));
+    expect(JSON.parse(String(calls[0].init.body)).reasoning).toEqual({ enabled: false });
+
+    calls = mockFetch(() => new Response(streamOf(sse([]))));
+    await collect(openAiAdapter.stream({ ...base, model: 'gpt-5-mini', thinking: true }, sig()));
+    expect(JSON.parse(String(calls[0].init.body)).reasoning_effort).toBe('medium');
+
+    calls = mockFetch(() => new Response(streamOf(sse([]))));
+    await collect(openAiAdapter.stream({ ...base, providerId: 'deepseek', thinking: true }, sig()));
+    body = JSON.parse(String(calls[0].init.body));
+    expect(body.reasoning).toBeUndefined();
+    expect(body.reasoning_effort).toBeUndefined();
+
+    calls = mockFetch(() => new Response(streamOf(sse([]))));
+    await collect(geminiAdapter.stream({ ...base, providerId: 'google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', model: 'gemini-2.5-flash', thinking: true }, sig()));
+    expect(JSON.parse(String(calls[0].init.body)).generationConfig.thinkingConfig).toEqual({ includeThoughts: true });
+
+    calls = mockFetch(() => new Response(streamOf(['{"message":{"content":"ok"},"done":true}'])));
+    await collect(ollamaAdapter.stream({ ...base, providerId: 'ollama', baseUrl: 'http://localhost:11434', thinking: false }, sig()));
+    expect(JSON.parse(String(calls[0].init.body)).think).toBe(false);
+  });
+});
+
 describe('Gemini adapter', () => {
   it('uses x-goog-api-key, streams thoughts/text and function calls with signatures', async () => {
     const calls = mockFetch(() => new Response(streamOf(sse([

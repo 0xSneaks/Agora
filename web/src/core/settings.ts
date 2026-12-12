@@ -1,6 +1,8 @@
 // App settings, persisted in IndexedDB. Licensed under GPL-3.0.
 import { kv } from './db';
+import { DEFAULT_THEME, type ThemeMode } from './theme';
 import { createStore } from './store';
+import type { PromptTemplate, Skill } from './library';
 import { BUILT_IN_PROVIDERS, OPENCODE_PROXY_BASE, customToInfo, type CustomProvider, type ProviderInfo } from './providers/catalog';
 
 export interface Settings {
@@ -22,7 +24,31 @@ export interface Settings {
   /** Provider-hosted search: Gemini grounding, Anthropic web_search, Open Router web plugin. */
   nativeSearch: boolean;
   mcpServers: McpServer[];
+  /** Appearance: light / dark / follow system (Android ThemeMode). */
+  theme: ThemeMode;
+  /** Summarize older messages automatically when the context budget runs low. Default on. */
+  autoCompact?: boolean;
+  /** Model context window in tokens for the budget helper. Default 128000. */
+  contextLimitTokens?: number;
+  /** Reasoning/thinking for supported models (tools menu toggle). Default on. */
+  thinkingEnabled?: boolean;
+  prompts: PromptTemplate[];
+  activePromptId?: string;
+  skills: Skill[];
+  ragEnabled: boolean;
+  imageGenEnabled: boolean;
+  imageGenProviderId?: string;
+  imageGenModel?: string;
+  language: string;
+  /** Snapshot chats/memory/settings to on-device auto-backups (never secrets). Default off. */
+  autoBackupEnabled: boolean;
+  /** Hours between auto-backups when enabled. Default 24. */
+  autoBackupIntervalHours: number;
+  /** Minutes of secret inactivity before keys re-lock; 0 = never. Only with a passphrase. */
+  autoLockTimeoutMinutes: number;
 }
+
+export type { ThemeMode };
 
 export type SearchProvider = 'off' | 'tavily' | 'brave' | 'serper' | 'searxng';
 
@@ -44,6 +70,16 @@ export const DEFAULT_SETTINGS: Settings = {
   searxngUrl: '',
   nativeSearch: false,
   mcpServers: [],
+  theme: DEFAULT_THEME,
+  thinkingEnabled: true,
+  prompts: [],
+  skills: [],
+  ragEnabled: true,
+  imageGenEnabled: false,
+  language: 'en',
+  autoBackupEnabled: false,
+  autoBackupIntervalHours: 24,
+  autoLockTimeoutMinutes: 0,
 };
 
 export const settingsStore = createStore<Settings>(DEFAULT_SETTINGS);
@@ -51,6 +87,12 @@ export const settingsStore = createStore<Settings>(DEFAULT_SETTINGS);
 export async function loadSettings(): Promise<Settings> {
   const saved = await kv.get<Partial<Settings>>('settings');
   const merged = { ...DEFAULT_SETTINGS, ...(saved ?? {}) } as Settings;
+  // Migrate the tools-menu thinking toggle, which used to live only in localStorage.
+  if (saved?.thinkingEnabled === undefined) {
+    try {
+      if (localStorage.getItem('agora.tools.thinking') === '0') merged.thinkingEnabled = false;
+    } catch { /* private mode: keep the default */ }
+  }
   settingsStore.set(merged);
   return merged;
 }

@@ -56,7 +56,13 @@ export const anthropicAdapter: ProviderAdapter = {
     };
     if (req.system) body.system = req.system;
     if (tools.length) body.tools = tools;
-    if (req.temperature !== undefined) body.temperature = req.temperature;
+    // Extended thinking needs budget_tokens < max_tokens (min 1024) and forbids a
+    // non-default temperature, so only enable it when the token budget allows.
+    const maxTokens = req.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS;
+    const thinkingOn = !!req.thinking && maxTokens > 2048;
+    if (thinkingOn) {
+      body.thinking = { type: 'enabled', budget_tokens: Math.min(4096, Math.floor(maxTokens / 2)) };
+    } else if (req.temperature !== undefined) body.temperature = req.temperature;
     const retries: StreamEvent[] = [];
     const res = await postJson([`${trimBase(req.baseUrl)}/messages`], headers(req.apiKey, req.extraHeaders), body, {
       label: req.providerLabel, apiKey: req.apiKey, signal, onRetry: (attempt, status) => retries.push({ type: 'retry', attempt, status }),

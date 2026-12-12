@@ -27,3 +27,7 @@ export async function deleteConversation(id: string): Promise<void> {
   const msgs = await loadMessages(id);
   await deleteMany([{ store: 'conversations', key: id }, ...msgs.map((m) => ({ store: 'messages' as const, key: m.id }))]);
 }
+
+export function deleteMessages(ids: string[]): Promise<void> {
+  return deleteMany(ids.map((id) => ({ store: 'messages' as const, key: id })));
+}
