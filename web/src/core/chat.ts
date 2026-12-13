@@ -293,7 +293,7 @@ async function compactConversation(conv: Conversation, createdBy: 'auto' | 'manu
   if (!plan || !path.length) return { compacted: false, reason: 'too-short' };
 
   const { providerId, model } = currentModel();
-  const { provider, request, apiKey } = await buildRequest(providerId, model, COMPACT_SYSTEM_PROMPT, [], false, false, { maxTokens: conv.settings?.maxTokens });
+  const { provider, request, apiKey } = await buildRequest(providerId, model, COMPACT_SYSTEM_PROMPT, [], false, false, { maxTokens: conv.settings?.maxTokens }, conv.id);
   const ctrl = new AbortController();
   controllers.set(conv.id, ctrl);
   const running = new Set(chatStore.get().running);
@@ -340,7 +340,7 @@ async function compactConversation(conv: Conversation, createdBy: 'auto' | 'manu
 /** Resolves provider + key + request skeleton shared by generation and compaction. */
 async function buildRequest(
   providerId: string | undefined, model: string | undefined, system: string | undefined,
-  tools: ToolDef[], nativeSearch: boolean, thinking?: boolean, overrides?: ConversationSettings,
+  tools: ToolDef[], nativeSearch: boolean, thinking?: boolean, overrides?: ConversationSettings, sessionId?: string,
 ): Promise<{ provider: NonNullable<ReturnType<typeof providerById>>; request: Omit<ChatRequest, 'messages'>; apiKey: string }> {
   const provider = providerById(providerId);
   if (!provider || !model) throw new Error('Pick a model first (tap the model name at the top).');
@@ -370,6 +370,7 @@ async function buildRequest(
       // An explicit caller value (compaction forces thinking off) beats the override.
       thinking: thinking ?? effective.thinking,
       extraHeaders: provider.extraHeaders,
+      sessionId,
       retryMissingV1: provider.retryMissingV1,
     },
   };
@@ -499,7 +500,7 @@ async function generate(conv: Conversation, assistant: Message): Promise<void> {
     const effective = resolveGenerationSettings(overrides, { nativeSearch: settings.nativeSearch });
     const built = await buildRequest(
       assistant.providerId, assistant.model, system, toolSetup.tools,
-      toolSetup.nativeSearch && effective.nativeSearch, undefined, overrides,
+      toolSetup.nativeSearch && effective.nativeSearch, undefined, overrides, conv.id,
     );
     apiKey = built.apiKey;
     if (!readsPdf(built.provider) && history.some((m) => m.role === 'user' && m.attachments?.some((a) => a.kind === 'pdf'))) {

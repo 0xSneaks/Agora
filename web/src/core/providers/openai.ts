@@ -64,6 +64,9 @@ export const openAiAdapter: ProviderAdapter = {
     else if (req.providerId === 'openai' && req.thinking && /^(o[134]|gpt-5)/.test(req.model)) body.reasoning_effort = 'medium';
     const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(req.extraHeaders ?? {}) };
     if (req.apiKey) headers.Authorization = `Bearer ${req.apiKey}`;
+    // OpenCode Go requires a stable session ID per conversation for routing/cache;
+    // without it chat completions fail with HTTP 400. Fallback covers non-chat callers.
+    if (req.providerId === 'opencode-go') headers['x-opencode-session'] = req.sessionId || newId('sneaky-alpha-');
     const retries: StreamEvent[] = [];
     const res = await postJson(endpointCandidates(req.baseUrl, 'chat/completions', !!req.retryMissingV1), headers, body, {
       label: req.providerLabel, apiKey: req.apiKey, signal, onRetry: (attempt, status) => retries.push({ type: 'retry', attempt, status }),

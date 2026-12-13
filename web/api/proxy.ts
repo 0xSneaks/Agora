@@ -53,7 +53,7 @@ const FORWARDED_HEADERS = [
   'x-api-key', 'x-goog-api-key',
   'anthropic-version', 'anthropic-beta',
   'openai-organization', 'openai-project', 'openai-beta',
-  'http-referer', 'x-title',
+  'http-referer', 'x-title', 'x-opencode-session',
 ] as const;
 
 const MAX_PATH_LENGTH = 512;
@@ -155,6 +155,15 @@ export async function handleProxyRequest(
   for (const name of FORWARDED_HEADERS) {
     const value = request.headers.get(name);
     if (value) headers[name] = value;
+  }
+
+  if (target.provider === 'opencode-go') {
+    if (!/^[A-Za-z0-9._:-]{1,128}$/.test(headers['x-opencode-session'] ?? '')) {
+      headers['x-opencode-session'] = `sneaky-alpha-${crypto.randomUUID()}`;
+    }
+    headers['user-agent'] = '0x-sneaky-alpha/0.1.0';
+  } else {
+    delete headers['x-opencode-session'];
   }
 
   const controller = new AbortController();

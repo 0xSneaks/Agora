@@ -30,7 +30,7 @@ describe('OpenCode Go proxy routing (baseUrlFor)', () => {
 });
 
 describe('OpenCode Go proxy handler', () => {
-  it('relays chat completions: allowlisted URL, only three headers, body streamed through', async () => {
+  it('relays chat completions: allowlisted URL, session header preserved, body streamed through', async () => {
     const calls = mockFetch(() => new Response(streamOf(['data: {}\n\n']), {
       status: 200,
       headers: { 'Content-Type': 'text/event-stream' },
@@ -41,6 +41,7 @@ describe('OpenCode Go proxy handler', () => {
         Authorization: 'Bearer test-key',
         'Content-Type': 'application/json',
         Accept: 'text/event-stream',
+        'x-opencode-session': 'c_stable-conversation',
         'X-Should-Not-Forward': 'nope',
         Cookie: 'session=secret',
       },
@@ -57,8 +58,20 @@ describe('OpenCode Go proxy handler', () => {
       authorization: 'Bearer test-key',
       'content-type': 'application/json',
       accept: 'text/event-stream',
+      'x-opencode-session': 'c_stable-conversation',
+      'user-agent': '0x-sneaky-alpha/0.1.0',
     });
     expect(calls[0].init.body).toBe(req.body);
+  });
+
+  it('synthesizes a session ID when a chat request omits one', async () => {
+    const calls = mockFetch(() => new Response('data: [DONE]\n\n', { status: 200 }));
+    const req = new Request('https://app.example/api/proxy/chat/completions', {
+      method: 'POST', headers: { Authorization: 'Bearer test-key', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'm', messages: [] }),
+    });
+    await proxyOpenCode(req, 'chat/completions');
+    expect((calls[0].init.headers as Record<string, string>)['x-opencode-session']).toMatch(/^sneaky-alpha-[0-9a-f-]{36}$/);
   });
 
   it('relays the models list with a GET and no body', async () => {

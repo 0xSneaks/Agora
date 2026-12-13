@@ -72,6 +72,12 @@ describe('OpenAI-compatible adapter', () => {
     expect(endpointCandidates('https://x.dev/v1', 'chat/completions', true)).toEqual(['https://x.dev/v1/chat/completions']);
   });
 
+  it('sends a stable OpenCode Go session header per conversation', async () => {
+    const calls = mockFetch(() => new Response(streamOf(sse([]))));
+    await collect(openAiAdapter.stream({ ...base, providerId: 'opencode-go', baseUrl: '/api/proxy', sessionId: 'c_stable-conversation' }, sig()));
+    expect((calls[0].init.headers as Record<string, string>)['x-opencode-session']).toBe('c_stable-conversation');
+  });
+
   it('adds OpenRouter headers and web plugin', async () => {
     const calls = mockFetch(() => new Response(streamOf(sse([]))));
     await collect(openAiAdapter.stream({ ...base, providerId: 'openrouter', nativeSearch: true, extraHeaders: { 'X-Title': '0x Sneaky Alpha' } }, sig()));

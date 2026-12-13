@@ -143,6 +143,8 @@ export interface ChatRequest {
   /** Reasoning/thinking toggle; adapters map it only where the provider supports it. */
   thinking?: boolean;
   extraHeaders?: Record<string, string>;
+  /** Stable conversation ID for providers that route/cache by session (OpenCode Go). */
+  sessionId?: string;
   /** Custom endpoints: retry with /v1 appended when the bare URL 404s (Android retryMissingV1BaseUrl). */
   retryMissingV1?: boolean;
 }

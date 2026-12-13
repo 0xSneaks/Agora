@@ -10,7 +10,7 @@
 //
 // The allowlist is the route table below plus the function files on disk:
 // no other path exists, and any other method is refused. Only the request
-// body and the Authorization, Content-Type and Accept headers are forwarded
+// body and the Authorization, Content-Type, Accept and x-opencode-session headers are forwarded
 // (the Authorization value is the user's own OpenCode key, supplied by the
 // app per request). The upstream reply is streamed straight back.
 //
@@ -26,7 +26,8 @@ export const PROXY_ROUTES: Record<string, string> = {
   models: 'GET',
 };
 
-const FORWARDED_HEADERS = ['authorization', 'content-type', 'accept'] as const;
+const FORWARDED_HEADERS = ['authorization', 'content-type', 'accept', 'x-opencode-session'] as const;
+const SESSION_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 
 function jsonError(status: number, message: string): Response {
   return new Response(JSON.stringify({ error: { message } }), {
@@ -45,6 +46,13 @@ export async function proxyOpenCode(request: Request, path: string): Promise<Res
     const value = request.headers.get(name);
     if (value) headers[name] = value;
   }
+
+  // Go rejects chat requests without a stable per-conversation session ID.
+  // Preserve the client's ID; synthesize one only as a last-resort guard.
+  if (path === 'chat/completions' && !SESSION_RE.test(headers['x-opencode-session'] ?? '')) {
+    headers['x-opencode-session'] = `sneaky-alpha-${crypto.randomUUID()}`;
+  }
+  headers['user-agent'] = '0x-sneaky-alpha/0.1.0';
 
   let upstream: Response;
   try {
